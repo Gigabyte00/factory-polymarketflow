@@ -1,3 +1,4 @@
+import { marketEventsPaused } from "@/lib/market-data-mode";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import {
@@ -26,6 +27,22 @@ export default async function DashboardPage() {
 
   if (!user) {
     redirect("/auth");
+  }
+
+  if (marketEventsPaused) {
+    return (
+      <section className="p-6 md:p-10 max-w-3xl mx-auto space-y-4">
+        <h1 className="text-2xl font-bold">Dashboard</h1>
+        <p>Market data updates are paused. Your saved lists, alert settings, and account are still available.</p>
+        <div className="flex flex-wrap gap-4 text-primary underline">
+          <Link href="/settings">Account settings</Link>
+          <Link href="/watchlist">Saved watchlists</Link>
+          <Link href="/alerts">Price alert settings</Link>
+          <Link href="/portfolio">Portfolio</Link>
+          <Link href="/blog">Article archive</Link>
+        </div>
+      </section>
+    );
   }
 
   // Fetch user profile from pmflow schema

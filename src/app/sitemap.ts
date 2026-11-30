@@ -1,3 +1,4 @@
+import { isMarketDataView, marketEventsPaused } from "@/lib/market-data-mode";
 import { MetadataRoute } from "next";
 import { createClient } from "@supabase/supabase-js";
 
@@ -118,49 +119,51 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let marketPages: MetadataRoute.Sitemap = [];
   let traderPages: MetadataRoute.Sitemap = [];
   let perpsPages: MetadataRoute.Sitemap = [];
-  try {
-    const db = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-      { db: { schema: "pmflow" } }
-    );
+  if (!marketEventsPaused) {
+    try {
+      const db = createClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.SUPABASE_SERVICE_ROLE_KEY!,
+        { db: { schema: "pmflow" } }
+      );
 
-    // Dynamic market pages (top 500 by 24h volume)
-    const { data: events, error: eventsError } = await db
-      .from("events")
-      .select("slug, synced_at")
-      .eq("active", true)
-      .not("slug", "is", null)
-      .order("volume_24h", { ascending: false })
-      .limit(500);
-    if (eventsError) console.error("[sitemap] events query failed:", eventsError.message);
+      // Dynamic market pages (top 500 by 24h volume)
+      const { data: events, error: eventsError } = await db
+        .from("events")
+        .select("slug, synced_at")
+        .eq("active", true)
+        .not("slug", "is", null)
+        .order("volume_24h", { ascending: false })
+        .limit(500);
+      if (eventsError) console.error("[sitemap] events query failed:", eventsError.message);
 
-    marketPages = (events || []).map((e: any) => ({
-      url: `${baseUrl}/market/${e.slug}`,
-      lastModified: day(e.synced_at),
-      changeFrequency: "hourly" as const,
-      priority: 0.6,
-    }));
-    if (marketPages.length === 0) {
-      console.error("[sitemap] events query returned 0 rows — market URLs collapsed (is the ingest running?)");
+      marketPages = (events || []).map((e: any) => ({
+        url: `${baseUrl}/market/${e.slug}`,
+        lastModified: day(e.synced_at),
+        changeFrequency: "hourly" as const,
+        priority: 0.6,
+      }));
+      if (marketPages.length === 0) {
+        console.error("[sitemap] events query returned 0 rows — market URLs collapsed (is the ingest running?)");
+      }
+
+      // Trader profile pages (top 500 whales)
+      const { data: whales, error: whalesError } = await db
+        .from("whale_wallets")
+        .select("wallet_address, updated_at")
+        .order("total_volume", { ascending: false })
+        .limit(500);
+      if (whalesError) console.error("[sitemap] whale_wallets query failed:", whalesError.message);
+
+      traderPages = (whales || []).map((w: any) => ({
+        url: `${baseUrl}/trader/${w.wallet_address}`,
+        lastModified: day(w.updated_at),
+        changeFrequency: "daily" as const,
+        priority: 0.5,
+      }));
+    } catch (e) {
+      console.error("[sitemap] database section failed:", (e as Error).message);
     }
-
-    // Trader profile pages (top 500 whales)
-    const { data: whales, error: whalesError } = await db
-      .from("whale_wallets")
-      .select("wallet_address, updated_at")
-      .order("total_volume", { ascending: false })
-      .limit(500);
-    if (whalesError) console.error("[sitemap] whale_wallets query failed:", whalesError.message);
-
-    traderPages = (whales || []).map((w: any) => ({
-      url: `${baseUrl}/trader/${w.wallet_address}`,
-      lastModified: day(w.updated_at),
-      changeFrequency: "daily" as const,
-      priority: 0.5,
-    }));
-  } catch (e) {
-    console.error("[sitemap] database section failed:", (e as Error).message);
   }
 
   // Per-instrument Perps pages (public Perps API; fail-safe, no lastModified — we can't know it)
@@ -187,5 +190,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     markets: marketPages.length, traders: traderPages.length, perps: perpsPages.length,
   });
 
-  return [...staticPages, ...blogPages, ...categoryPages, ...dailyPages, ...marketPages, ...traderPages, ...perpsPages];
+  const pages = [...staticPages, ...blogPages, ...categoryPages, ...dailyPages, ...marketPages, ...traderPages, ...perpsPages];
+  return marketEventsPaused ? pages.filter((page) => !isMarketDataView(new URL(page.url).pathname)) : pages;
 }

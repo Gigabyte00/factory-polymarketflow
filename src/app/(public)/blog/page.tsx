@@ -1,3 +1,4 @@
+import { marketEventsPaused } from "@/lib/market-data-mode";
 import { createClient } from "@supabase/supabase-js";
 import { BookOpen, ArrowRight } from "lucide-react";
 import Link from "next/link";
@@ -36,7 +37,9 @@ export default async function BlogPage() {
           Blog & Market Insights
         </h1>
         <p className="text-muted-foreground text-sm mt-1">
-          Daily market intelligence, trading strategies, and prediction market guides
+          {marketEventsPaused
+            ? "Previously published market analysis and prediction market guides. New automated briefings are paused."
+            : "Daily market intelligence, trading strategies, and prediction market guides"}
         </p>
       </div>
 

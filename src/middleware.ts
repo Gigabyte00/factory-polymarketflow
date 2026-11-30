@@ -1,6 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { isMarketDataView, marketEventsPaused } from "@/lib/market-data-mode";
+
 // Routes that require authentication
 const PROTECTED_ROUTES = [
   "/dashboard",
@@ -15,6 +17,13 @@ const PROTECTED_ROUTES = [
 
 export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
+
+  if (marketEventsPaused && isMarketDataView(pathname)) {
+    const destination = new URL("/market-data-status", request.url);
+    const response = NextResponse.redirect(destination, 307);
+    response.headers.set("Cache-Control", "no-store");
+    return response;
+  }
 
   // Skip auth for public routes, API routes, and static files
   const publicPaths = ['/api/', '/sitemap.xml', '/robots.txt', '/auth/', '/_next/'];

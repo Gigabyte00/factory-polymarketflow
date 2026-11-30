@@ -1,3 +1,4 @@
+import { marketEventsPaused } from "@/lib/market-data-mode";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
@@ -70,14 +71,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const pmflow = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    {
-      db: { schema: "pmflow" },
-    }
-  );
-
   let body: { tasks?: string[] } = {};
   try {
     body = await request.json();
@@ -85,7 +78,19 @@ export async function POST(request: Request) {
     // Default: run all tasks
   }
 
-  const tasks = body.tasks || ["events", "prices", "leaderboard", "holders"];
+  const requestedTasks = body.tasks || ["events", "prices", "leaderboard", "holders"];
+  const tasks = marketEventsPaused ? requestedTasks.filter((task) => task !== "events") : requestedTasks;
+  if (marketEventsPaused && tasks.length === 0) {
+    return NextResponse.json({ status: "skipped", reason: "market data updates paused" });
+  }
+
+  const pmflow = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    {
+      db: { schema: "pmflow" },
+    }
+  );
   const results: Record<string, { success: boolean; count?: number; error?: string }> = {};
   const syncStarted = new Date();
 

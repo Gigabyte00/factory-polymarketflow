@@ -1,3 +1,4 @@
+import { marketEventsPaused } from "@/lib/market-data-mode";
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import Script from "next/script";
@@ -96,7 +97,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const [tickerData, perpsLive] = await Promise.all([
-    getCachedTickerData(),
+    marketEventsPaused ? Promise.resolve([]) : getCachedTickerData(),
     isPerpsLive(),
   ]);
 
@@ -128,7 +129,7 @@ export default async function RootLayout({
       >
         <OrganizationSchema />
         <WebSiteSchema />
-        <SoftwareAppSchema />
+        {!marketEventsPaused && <SoftwareAppSchema />}
         <Navbar tickerData={tickerData} showPerps={perpsLive} />
         <div className="flex flex-1" role="presentation">
           <Sidebar />

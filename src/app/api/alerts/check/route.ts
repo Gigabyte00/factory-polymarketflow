@@ -1,3 +1,4 @@
+import { marketEventsPaused } from "@/lib/market-data-mode";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
@@ -18,6 +19,10 @@ export async function POST(request: Request) {
   const authHeader = request.headers.get("authorization");
   if (authHeader !== `Bearer ${INGEST_API_KEY}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  if (marketEventsPaused) {
+    return NextResponse.json({ status: "skipped", reason: "market data updates paused", checked: 0, triggered: 0 });
   }
 
   const db = createClient(

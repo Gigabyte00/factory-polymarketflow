@@ -1,3 +1,4 @@
+import { isMarketDataView, marketEventsPaused } from "@/lib/market-data-mode";
 import { NextResponse } from "next/server";
 
 /**
@@ -45,7 +46,7 @@ const CORE: Entry[] = [
 ];
 
 export function GET() {
-  const urls = CORE.map(
+  const urls = CORE.filter((entry) => !marketEventsPaused || !isMarketDataView(entry.path)).map(
     (u) =>
       `  <url><loc>${BASE}${u.path}</loc><lastmod>${u.lastmod}</lastmod><changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`
   ).join("\n");

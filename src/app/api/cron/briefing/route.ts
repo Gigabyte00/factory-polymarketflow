@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { generateBriefing } from "../../insights/route";
+import { generateBriefing } from "@/lib/generate-briefing";
 
 /**
  * GET /api/cron/briefing — Vercel Cron entry point for the daily market briefing.

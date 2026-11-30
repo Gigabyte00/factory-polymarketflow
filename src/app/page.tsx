@@ -1,3 +1,4 @@
+import { marketEventsPaused } from "@/lib/market-data-mode";
 import {
   Activity,
   ArrowRight,
@@ -13,10 +14,14 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ActivityFeed } from "@/components/feed/activity-feed";
 import { SentimentGauge } from "@/components/feed/sentiment-gauge";
+import MarketDataStatus from "@/components/market-data-status";
 import { getHeroMarkets } from "@/components/layout/live-ticker";
 import { isPerpsLive } from "@/lib/flags";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = marketEventsPaused ? {
+  title: "PolymarketFlow — Market data updates paused",
+  description: "Market data updates are paused. Browse previously published PolymarketFlow articles.",
+} : {
   title: { absolute: "PolymarketFlow — Live Polymarket Analytics, Whale Tracker & Perps Data" },
   description:
     "Free real-time Polymarket intelligence: live market odds, whale tracking, movers, a full Perps screener and calculator, plus daily briefings and guides.",
@@ -33,6 +38,7 @@ function ActivityFeedWrapper() {
 }
 
 export default async function HomePage() {
+  if (marketEventsPaused) return <MarketDataStatus />;
   const [heroMarkets, perpsLive] = await Promise.all([getHeroMarkets(), isPerpsLive()]);
   const todayStr = new Date().toISOString().slice(0, 10);
 
