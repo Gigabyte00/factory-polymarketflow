@@ -1,3 +1,4 @@
+import { marketEventsPaused } from "@/lib/market-data-mode";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getUserAlerts, getUserProfile } from "@/lib/supabase/pmflow";
 import { redirect } from "next/navigation";
@@ -27,11 +28,12 @@ export default async function AlertsPage() {
           <h1 className="text-2xl font-bold flex items-center gap-2"><Bell className="h-6 w-6 text-primary" />Price Alerts</h1>
           <p className="text-muted-foreground text-sm mt-1">{alerts.length} active alerts{limit ? ` (${limit} max on ${tier})` : ""}</p>
         </div>
-          <Link href="/markets" className="flex items-center gap-2 px-4 py-2 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors">
+          {!marketEventsPaused && <Link href="/markets" className="flex items-center gap-2 px-4 py-2 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors">
             <Plus className="h-4 w-4" />New Alert
-          </Link>
+          </Link>}
       </div>
 
+      {marketEventsPaused && <p className="text-muted-foreground text-sm mb-4">New price notifications are paused while market data is unavailable. Saved rules are unchanged.</p>}
       {alerts.length > 0 ? (
         <div className="space-y-3">
           {alerts.map((alert) => (

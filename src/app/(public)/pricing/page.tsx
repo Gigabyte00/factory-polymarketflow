@@ -1,5 +1,6 @@
 "use client";
 
+import { marketEventsPaused } from "@/lib/market-data-mode";
 import { useState } from "react";
 import { Check, Zap, Shield, Brain, Bell, Users, Wallet, BarChart3, TrendingUp, MessageSquare, Star, Activity, Filter } from "lucide-react";
 import Link from "next/link";
@@ -84,6 +85,19 @@ const comparisonRows = [
 export default function PricingPage() {
   const [billing, setBilling] = useState<"monthly" | "annual">("monthly");
   const [busy, setBusy] = useState<string | null>(null);
+
+  if (marketEventsPaused) {
+    return (
+      <section className="p-6 md:p-10 max-w-3xl mx-auto space-y-4">
+        <h1 className="text-2xl font-bold">PolymarketFlow Pricing</h1>
+        <p>New paid plans are unavailable while market data updates are paused. Existing account and billing settings are unchanged.</p>
+        <div className="flex flex-wrap gap-4 text-primary underline">
+          <Link href="/settings">Account settings</Link>
+          <Link href="/blog">Article archive</Link>
+        </div>
+      </section>
+    );
+  }
 
   // Paid tiers go straight to Stripe checkout for signed-in users; signed-out
   // users bounce through /auth with the plan preserved, land on the dashboard,

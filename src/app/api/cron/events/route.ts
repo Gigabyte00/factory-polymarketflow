@@ -1,3 +1,4 @@
+import { marketEventsPaused } from "@/lib/market-data-mode";
 import { NextResponse } from "next/server";
 import { POST as runIngest } from "../../ingest/route";
 
@@ -16,6 +17,10 @@ export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  if (marketEventsPaused) {
+    return NextResponse.json({ status: "skipped", reason: "market data updates paused" });
   }
 
   const internal = new Request("http://internal/api/ingest", {

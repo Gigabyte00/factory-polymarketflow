@@ -1,3 +1,4 @@
+import { marketEventsPaused } from "@/lib/market-data-mode";
 import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
@@ -12,6 +13,10 @@ export async function POST(request: Request) {
   );
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  if (marketEventsPaused) {
+    return NextResponse.json({ error: "New subscriptions are paused while market data is unavailable." }, { status: 503 });
+  }
 
   const body = await request.json();
   const plan = (body.plan as PlanType) || "pro";

@@ -1,3 +1,4 @@
+import { marketEventsPaused } from "@/lib/market-data-mode";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createClient } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
@@ -36,6 +37,7 @@ export default async function WatchlistPage() {
         </div>
       </div>
 
+      {marketEventsPaused && <p className="text-muted-foreground text-sm mb-4">Market data updates are paused. Saved markets are listed without live volumes.</p>}
       {watchlists && watchlists.length > 0 ? (
         <div className="space-y-6">
           {watchlists.map((wl: any) => (
@@ -53,12 +55,12 @@ export default async function WatchlistPage() {
                       <Link key={item.id} href={`/market/${event.slug}`} className="flex items-center justify-between p-3 rounded-lg bg-muted/20 hover:bg-muted/40 transition-colors group">
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium truncate group-hover:text-primary transition-colors">{event.title}</p>
-                          <p className="text-[10px] text-muted-foreground">{event.category} | {formatCompact(event.volume_24h || 0)} 24h vol</p>
+                          <p className="text-[10px] text-muted-foreground">{event.category}{!marketEventsPaused && ` | ${formatCompact(event.volume_24h || 0)} 24h vol`}</p>
                         </div>
-                        <div className="text-right ml-4">
+                        {!marketEventsPaused && <div className="text-right ml-4">
                           <div className="text-sm font-mono">{formatCompact(event.volume || 0)}</div>
                           <div className="text-[10px] text-muted-foreground">total vol</div>
-                        </div>
+                        </div>}
                       </Link>
                     );
                   })}
